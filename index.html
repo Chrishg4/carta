@@ -18,7 +18,6 @@
         }
 
         body {
-            /* Fondo azul noche oscuro */
             background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
             min-height: 100vh;
             font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -103,7 +102,6 @@
             z-index: 1;
         }
 
-        /* Falsa carta asomándose (Efecto visual) */
         .letter-peek {
             position: absolute;
             top: 10%; left: 5%; width: 90%; height: 80%;
@@ -117,7 +115,7 @@
             transform: translateY(-30px);
         }
 
-        /* ===== SOLAPAS DEL SOBRE (CLIP-PATH GEOMETRY) ===== */
+        /* ===== SOLAPAS DEL SOBRE ===== */
         .flap-left {
             position: absolute; top: 0; left: 0; width: 50%; height: 100%;
             background: #1e293b;
@@ -147,7 +145,6 @@
             padding-bottom: 20px;
         }
 
-        /* Solapa superior que se abre */
         .flap-top {
             position: absolute; top: 0; left: 0; width: 100%; height: 60%;
             background: #283548;
@@ -161,10 +158,9 @@
 
         .envelope-3d.open .flap-top {
             transform: rotateX(180deg);
-            z-index: 1; /* Pasa atrás al abrirse */
+            z-index: 1; 
         }
 
-        /* Textos e iconos sobre la solapa inferior */
         .envelope-icon {
             font-size: clamp(2rem, 8vw, 3rem);
             animation: bounce 2.2s ease-in-out infinite;
@@ -185,7 +181,7 @@
             color: #94a3b8;
         }
 
-        /* ===== CARTA STYLE (MODAL INTACTO, COLORES AJUSTADOS) ===== */
+        /* ===== CARTA STYLE ===== */
         .letter-modal {
             position: fixed;
             top: 0; left: 0; width: 100%; height: 100%;
@@ -226,6 +222,28 @@
         .letter-modal.show .letter-card {
             opacity: 1;
             transform: scale(1) rotateY(0deg);
+        }
+
+        /* BOTÓN MINIMALISTA DE CIERRE */
+        .btn-cerrar {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: transparent;
+            border: none;
+            font-size: 1.2rem;
+            color: #94a3b8;
+            cursor: pointer;
+            transition: color 0.2s ease, transform 0.2s ease;
+            padding: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-cerrar:hover {
+            color: #1e3a8a;
+            transform: scale(1.1);
         }
 
         .letter-header {
@@ -294,21 +312,6 @@
             font-weight: 400;
         }
 
-        .letter-hint {
-            color: #94a3b8;
-            font-size: 0.85rem;
-            font-style: italic;
-            margin-top: 30px;
-            text-align: center;
-        }
-
-        /* ===== CONFETTI ===== */
-        .confetti {
-            position: fixed;
-            pointer-events: none;
-            z-index: 999;
-        }
-
         /* ===== ANIMACIONES ===== */
         @keyframes fadeInDown {
             from { opacity: 0; transform: translateY(-50px); }
@@ -331,21 +334,26 @@
             50% { transform: scale(1.1) translateY(-10px); }
         }
 
+        .confetti {
+            position: fixed;
+            pointer-events: none;
+            z-index: 999;
+        }
+
         @keyframes confettiFall {
             0% { opacity: 1; transform: translateY(-50px) translateX(0) rotateZ(0deg) scale(1); }
             100% { opacity: 0; transform: translateY(100vh) translateX(150px) rotateZ(720deg) scale(0); }
         }
 
-        /* SCROLLBAR */
         .letter-card::-webkit-scrollbar { width: 6px; }
         .letter-card::-webkit-scrollbar-track { background: transparent; }
         .letter-card::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
 
-        /* RESPONSIVE */
         @media (max-width: 480px) {
             .container { gap: 40px; }
             .envelope-wrapper { height: 220px; }
-            .letter-card { padding: 25px; }
+            .letter-card { padding: 35px 25px 25px 25px; } /* Más padding arriba para no chocar con el botón */
+            .btn-cerrar { top: 10px; right: 10px; }
         }
     </style>
 </head>
@@ -375,12 +383,14 @@
 
     <div class="letter-modal" id="letterModal">
         <div class="letter-card" id="letterCard">
+            <button class="btn-cerrar" onclick="cerrarCarta(event)" aria-label="Cerrar carta">&#10005;</button>
+
             <div class="letter-header">
                 <div class="emoji">👔</div>
                 <h2>Para Ti, Papá</h2>
             </div>
 
-            <div class="letter-body">
+<div class="letter-body">
                 <p>En este día tan especial, quiero que sepas que eres mi héroe, mi mentor y mi inspiración. No hay palabras suficientes para expresar todo lo que significas en mi vida y cuánto te amo.</p>
                 <p>Gracias por cada lección que me enseñaste, gracias por siempre estar por ser esa persona que me apoya en mis cosas que cree en mi, estoy muy agradecido con todo lo que haces y  has hecho por mi.</p>
                 <p>Tu dedicación, tu esfuerzo incansable y tu amor incondicional son un gran apoyo para mi. Quiero que sepas que cada sacrificio, cada desvelo y cada acto de amor no pasan desapercibidos.</p>
@@ -397,35 +407,57 @@
 
     <script>
         let isOpen = false;
+        let isAnimating = false; // Candado lógico para evitar cruce de animaciones
 
         function abrirCarta() {
-            if (!isOpen) {
-                isOpen = true;
+            if (!isOpen && !isAnimating) {
+                isAnimating = true;
                 const envelope = document.getElementById('envelope');
                 const letterModal = document.getElementById('letterModal');
                 
                 envelope.classList.add('open');
                 
-                // Retraso para que termine la animación del sobre antes de mostrar la carta
                 setTimeout(() => {
                     letterModal.classList.add('show');
                     lanzarConfeti();
+                    isOpen = true;
+                    isAnimating = false;
                 }, 600);
             }
         }
 
-        // Cerrar carta al hacer clic en el fondo oscuro
+        function cerrarCarta(event) {
+            if (event) event.stopPropagation(); // Evitar clics falsos
+            
+            if (isOpen && !isAnimating) {
+                isAnimating = true;
+                const envelope = document.getElementById('envelope');
+                const letterModal = document.getElementById('letterModal');
+                
+                // 1. Esconder la carta (modal) primero
+                letterModal.classList.remove('show');
+                
+                // 2. Esperar a que la carta desaparezca antes de cerrar la tapa del sobre
+                setTimeout(() => {
+                    envelope.classList.remove('open');
+                    
+                    // 3. Liberar el estado cuando termine todo
+                    setTimeout(() => {
+                        isOpen = false;
+                        isAnimating = false;
+                    }, 600); // Tiempo que tarda la solapa en bajar
+                }, 300); // Tiempo que tarda el modal en desvanecerse
+            }
+        }
+
+        // Permitir cerrar también haciendo clic en el fondo oscuro
         document.getElementById('letterModal').addEventListener('click', function(e) {
             if (e.target === this) {
-                this.classList.remove('show');
-                // Opcional: Reiniciar estado para poder volver a abrir
-                // document.getElementById('envelope').classList.remove('open');
-                // isOpen = false;
+                cerrarCarta(e);
             }
         });
 
         function lanzarConfeti() {
-            // Colores ajustados a la nueva paleta: Azules, Dorados, Plateados
             const colors = ['#1e3a8a', '#3b82f6', '#d4af37', '#fbeea1', '#cbd5e1', '#ffffff'];
             
             for (let i = 0; i < 70; i++) {
